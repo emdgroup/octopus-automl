@@ -332,6 +332,6 @@ All tools run automatically via pre-commit hooks and CI/CD.
 ## Questions?
 
 - Open an issue: [GitHub Issues](https://github.com/emdgroup/octopus-automl/issues/)
-- Contact maintainers: [CONTRIBUTORS.md](CONTRIBUTORS.md)
+- Contact maintainers: [CONTRIBUTORS.md](https://github.com/emdgroup/octopus-automl/blob/main/CONTRIBUTORS.md)
 
 **Thank you for contributing to Octopus!**

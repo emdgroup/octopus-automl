@@ -10,8 +10,9 @@ which real features carry true signal.
 
 ## How it works
 
-1. **Hyperparameter optimization.** A `GridSearchCV` tunes the tree-based model
-   (RandomForest, ExtraTrees, or XGBoost) on the full feature set. Only
+1. **Baseline score.** A `GridSearchCV` on the full feature set provides a
+   baseline dev score. Boruta itself runs on the tree-based model
+   (RandomForest, ExtraTrees, or XGBoost) with default parameters. Only
    tree-based models are supported because Boruta relies on
    `feature_importances_` from the trained model.
 
@@ -26,8 +27,10 @@ which real features carry true signal.
     - Each real feature's importance is compared to the shadow max.
     - A hit counter tracks how often each real feature exceeds the shadow max.
 
-4. **Statistical testing.** After all rounds, a binomial test (with Bonferroni
-   correction for multiple testing) is applied to each real feature's hit count:
+4. **Statistical testing.** In each round, a binomial test checks every
+   undecided feature's hit count (FDR correction across features, Bonferroni
+   across rounds). Boruta stops when all features are decided, or after 100
+   rounds:
     - **Confirmed**: The feature is significantly more important than random
       noise at the `alpha` significance level.
     - **Tentative**: The evidence is inconclusive.
@@ -36,8 +39,8 @@ which real features carry true signal.
     Only *Confirmed* features are returned.
 
 5. **Post-selection evaluation.** The selected features are evaluated on dev
-   (cross-validated) and test sets using both a refit and a grid-search + refit
-   strategy, matching the pattern used by RFE and SFS.
+   (cross-validated) and test sets for reporting, using both a refit and a
+   grid-search + refit strategy. These scores don't affect the selection.
 
 ## Key parameters
 
@@ -68,7 +71,8 @@ Boruta is particularly well-suited when:
 - Runtime grows with the number of features (shadow features double the feature
   space) and the number of Boruta iterations.
 - The `threshold` parameter (percentile of shadow importances) can affect
-  sensitivity: lowering it below 100 makes the test more conservative.
+  sensitivity: lowering it below 100 makes the test less strict. More features
+  are selected, but also more false positives.
 - Does not support time-to-event targets.
 
 !!! note

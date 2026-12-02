@@ -1,422 +1,142 @@
-# Feature Importance in Octopus Modules
+# Feature Importance
 
-All modules in Octopus inherit from the `Module` base class, which provides standardized methods for extracting feature importances from fitted models. This guide explains how to use the feature importance functionality across different module types.
+Octopus computes feature importances at two points:
 
-## Overview
-
-The `Module` base class provides a unified interface for feature importance extraction through the `get_fi()` method. This method supports three different calculation strategies:
-
-1. **Internal** - Uses built-in feature importances from tree-based models
-2. **Permutation** - Calculates permutation importance (works with any model)
-3. **Coefficients** - Uses coefficient magnitudes from linear models
-
-## Basic Usage
-
-After fitting a module, you can extract feature importances using:
-
-```python
-# Fit a module
-module.fit(
-    data_traindev=train_data,
-    data_test=test_data,
-    feature_cols=feature_cols,
-    study=study,
-    outer_split_id=0,
-    output_dir=output_dir,
-)
-
-# Get feature importances (default: internal method)
-importance_df = module.get_fi()
-print(importance_df)
-```
-
-**Output format:**
-```
-       feature  importance
-0    feature_1    0.450123
-1    feature_0    0.320456
-2    feature_3    0.120789
-3    feature_2    0.108632
-```
-
-The returned DataFrame contains two columns:
-- `feature`: Feature name
-- `importance`: Importance score (higher = more important)
-
-Features are sorted by importance in descending order.
+1. **During the study** — Tako and AutoGluon compute importances on dev
+   (out-of-fold) data, and Boruta reports the internal importances of its
+   model. ROC and MRMR compute none. Tako's importances drive its feature
+   selection and are passed on to downstream tasks (e.g.
+   [MRMR](workflow/mrmr.md)).
+2. **After the study** — the post-study API (`OctoTestEvaluator` and
+   `OctoPredictor`) recomputes importances from the saved models on the
+   held-out outer test data or on new data.
 
 ## Methods
 
-### 1. Internal Importance (Tree-based Models)
+| Method | Identifier | Works with | Notes |
+| --- | --- | --- | --- |
+| Internal | `internal` | Tree-based and linear models | Uses the model's `feature_importances_` or coefficient magnitudes. Fast, but computed on training data. |
+| Permutation | `permutation` | Any model | Shuffles one feature at a time and measures the drop in the target metric. |
+| Group permutation | `group_permutation` | Any model | Permutation importance for individual features **and** correlated feature groups. Tako includes groups when computing `permutation`; the post-study API uses the `group_permutation` identifier. |
+| SHAP | `shap` | Any model | Model-agnostic Shapley values (kernel, permutation or exact explainer). |
+| LOFO | `lofo` | Any model | Leave-one-feature-out. |
+| Constant | `constant` | Any model | Assigns equal importance to all features (fallback). |
 
-Best for: Random Forest, Gradient Boosting, XGBoost, LightGBM, CatBoost
+The identifiers are available as enums: `octopus.types.FIComputeMethod`
+(used when configuring workflow tasks) and `octopus.types.FIType` (used in the
+post-study API).
 
-```python
-importance_df = module.get_fi(method="internal")
-```
+## During the study
 
-This method extracts the built-in `feature_importances_` attribute from tree-based models. It's fast and directly reflects how the model uses features during training.
+### Tako
 
-**Advantages:**
-- Very fast (no additional computation)
-- Directly reflects model's internal feature usage
-- Most interpretable for tree-based models
+Each [Tako](workflow/tako.md) task computes importances for its best model on
+the dev partitions of the inner splits. Choose the methods with
+`fi_methods` (default: permutation):
 
-**Limitations:**
-- Only works with models that have `feature_importances_` attribute
-- Not available for linear models or other model types
-
-**Example:**
 ```python
 from octopus.modules import Tako
-from octopus.types import ModelName
+from octopus.types import FIComputeMethod, ModelName
 
-# Configure Tako with RandomForest
-tako = Tako(
+Tako(
     task_id=0,
-    models=[ModelName.RandomForestClassifier],
-    n_trials=50,
-)
-
-# Fit the module
-tako.fit(...)
-
-# Get internal feature importances
-fi_df = tako.get_fi(method="internal")
-```
-
-### 2. Permutation Importance (Any Model)
-
-Best for: Any fitted model, especially when internal importances aren't available
-
-```python
-importance_df = module.get_fi(
-    method="permutation",
-    data=validation_data,
-    target=validation_target,
+    depends_on=None,
+    models=[ModelName.ExtraTreesClassifier],
+    fi_methods=[FIComputeMethod.PERMUTATION, FIComputeMethod.SHAP],
 )
 ```
 
-Permutation importance measures how much the model's performance decreases when a feature's values are randomly shuffled. It provides model-agnostic feature importance scores.
+Supported values for `fi_methods` are `permutation`, `shap` and `constant`.
 
-**Parameters:**
-- `data`: DataFrame with feature columns (required)
-- `target`: Target values as Series (required)
+Tako selects features with non-zero individual importance, using permutation,
+SHAP or constant importance in that priority order. A correlated group can
+contribute multiple features, or none if all individual importances are zero.
+These selected features are what Tako hands on to the next task.
 
-**Advantages:**
-- Works with any model type
-- Model-agnostic (comparable across different models)
-- Reflects actual predictive importance
+The results are stored per outer split in `feature_importances.parquet`, see
+[Understanding the Output](../userguide/output_structure.md).
 
-**Limitations:**
-- Slower (requires multiple predictions)
-- Results can vary slightly between runs
-- May be correlated for highly correlated features
+### MRMR
 
-**Example:**
+[MRMR](workflow/mrmr.md) reuses the importances of the task it depends on as
+relevance scores. Select which importance method to read with
+`feature_importance_method` and how to aggregate across inner splits with
+`feature_importance_type`:
+
 ```python
 from octopus.modules import Mrmr
 
-# Configure and fit MRMR module
-mrmr = Mrmr(task_id=1, depends_on=0, n_features=50)
-mrmr.fit(...)
-
-# Get permutation importance on test set
-fi_df = mrmr.get_fi(
-    method="permutation",
-    data=test_data,
-    target=test_data["target"],
+Mrmr(
+    task_id=1,
+    depends_on=0,
+    n_features=15,
+    feature_importance_method="permutation",  # or "shap"
+    feature_importance_type="mean",
 )
 ```
 
-### 3. Coefficient Importance (Linear Models)
+The chosen method must have been computed by the upstream task (e.g. include it
+in the upstream Tako's `fi_methods`). MRMR also accepts `lofo`, but Tako's
+`fi_methods` only allows `permutation`, `shap` and `constant`, so a Tako
+upstream task cannot provide LOFO importances.
 
-Best for: Logistic Regression, Linear Regression, Ridge, Lasso, ElasticNet
+### Boruta and ROC
 
-```python
-importance_df = module.get_fi(method="coefficients")
-```
+[Boruta](workflow/boruta.md) uses the internal importances of a tree-based
+model against shadow features to decide which features to keep.
+[ROC](workflow/roc.md) removes correlated features and does not compute
+importances itself.
 
-This method extracts and ranks features by the absolute magnitude of their coefficients in linear models.
+## After the study
 
-**Advantages:**
-- Fast (uses existing coefficients)
-- Directly interpretable for linear models
-- Handles multi-class models (averages across classes)
-
-**Limitations:**
-- Only works with models that have `coef_` attribute
-- Assumes features are on comparable scales
-- Not suitable for non-linear models
-
-**Example:**
-```python
-from octopus.modules import Tako
-from octopus.types import ModelName
-
-# Configure Tako with LogisticRegression
-tako = Tako(
-    task_id=0,
-    models=[ModelName.LogisticRegressionClassifier],
-    n_trials=30,
-)
-
-# Fit the module
-tako.fit(...)
-
-# Get coefficient-based importances
-fi_df = tako.get_fi(method="coefficients")
-```
-
-## Error Handling
-
-The feature importance methods include comprehensive error checking:
-
-### Unfitted Model Error
-```python
-module = Tako(task_id=0)
-# Forgot to call fit()!
-
-try:
-    importance = module.get_fi()
-except ValueError as e:
-    print(e)  # "Tako must be fitted before getting feature importances"
-```
-
-### Incompatible Method Error
-```python
-# Using LogisticRegression (no feature_importances_ attribute)
-tako.fit(...)
-
-try:
-    importance = tako.get_fi(method="internal")
-except ValueError as e:
-    print(e)  # "Model LogisticRegression does not have feature_importances_..."
-```
-
-### Missing Parameters Error
-```python
-try:
-    importance = module.get_fi(method="permutation")
-    # Forgot to provide data and target!
-except ValueError as e:
-    print(e)  # "Permutation importance requires data and target parameters"
-```
-
-## Module-Specific Examples
-
-### Tako (Optimization Module)
+Use `OctoTestEvaluator` to compute importances on each outer split's held-out
+test data:
 
 ```python
-from octopus.modules import Tako
-from octopus.types import ModelName
+from octopus.poststudy import OctoTestEvaluator, load_study_information
+from octopus.poststudy.analysis.plots import fi_plot
+from octopus.poststudy.analysis.tables import fi_ensemble_table
 
-tako = Tako(
-    task_id=0,
-    models=[ModelName.RandomForestClassifier, ModelName.XGBClassifier],
-    n_trials=100,
-)
+study_info = load_study_information("studies/my_study-20260409_143000")
+evaluator = OctoTestEvaluator(study_info=study_info, task_id=0)
 
-tako.fit(
-    data_traindev=train_data,
-    data_test=test_data,
-    feature_cols=feature_cols,
-    study=study,
-    outer_split_id=0,
-    output_dir=output_dir,
-)
+# Permutation importance per feature and per feature group
+fi_perm = evaluator.calculate_fi(fi_type="group_permutation", n_repeats=10)
+fi_plot(fi_perm).show()
 
-# Get internal importances (works if best model is tree-based)
-fi_internal = tako.get_fi(method="internal")
-
-# Get permutation importances (works for any best model)
-fi_permutation = tako.get_fi(
-    method="permutation",
-    data=test_data,
-    target=test_data["target"],
-)
+# SHAP importance
+fi_shap = evaluator.calculate_fi(fi_type="shap", shap_type="kernel")
+fi_ensemble_table(fi_shap).head(10)
 ```
 
-### ROC (Feature Selection Module)
+`OctoPredictor` offers the same method for new data, which must contain the
+feature and target columns:
 
 ```python
-from octopus.modules import Roc
+from octopus.poststudy import OctoPredictor
 
-roc = Roc(
-    task_id=0,
-    correlation_threshold=0.8,
-    correlation_type=CorrelationType.SPEARMAN,
-)
-
-selected_features, results = roc.fit(...)
-
-# ROC doesn't have a predictive model (model_ = None)
-# Use permutation importance if you have a downstream model
-# or implement custom feature ranking
+predictor = OctoPredictor(study_info=study_info, task_id=0)
+fi_new = predictor.calculate_fi(new_df, fi_type="permutation", n_repeats=10)
 ```
 
-### Boruta (Feature Selection Module)
+Both return a DataFrame with per-split and ensemble rows, including p-values
+and confidence intervals for permutation importance.
 
-```python
-from octopus.modules import Boruta
-from octopus.types import ModelName
+See the [classification analysis](../post_study_analysis/analysis_classification.md)
+and [prediction](../predictions/predict_new_data.md) examples for complete
+walkthroughs, and the [API reference](../reference/poststudy.md) for all
+parameters.
 
-boruta = Boruta(
-    task_id=0,
-    model=ModelName.RandomForestClassifier,
-    threshold=100,
-)
+## Choosing a method
 
-boruta.fit(...)
-
-# Boruta uses RandomForest internally
-fi_df = boruta.get_fi(method="internal")
-```
-
-## Best Practices
-
-### 1. Choose the Right Method
-
-- **Tree-based models**: Use `method="internal"` for speed and interpretability
-- **Linear models**: Use `method="coefficients"` for direct coefficient interpretation
-- **Any model**: Use `method="permutation"` for model-agnostic importance
-- **Feature selection modules**: Check if they have a model_ attribute first
-
-### 2. Validate Importances
-
-Always validate feature importances make sense:
-
-```python
-fi_df = module.get_fi(method="internal")
-
-# Check that importances sum to ~1.0 for tree models
-total_importance = fi_df["importance"].sum()
-print(f"Total importance: {total_importance}")
-
-# Identify top features
-top_features = fi_df.head(10)
-print(f"Top 10 features:\n{top_features}")
-```
-
-### 3. Compare Across Methods
-
-For tree-based models, compare internal and permutation importance:
-
-```python
-fi_internal = module.get_fi(method="internal")
-fi_permutation = module.get_fi(
-    method="permutation",
-    data=test_data,
-    target=test_data["target"],
-)
-
-# Merge and compare
-import pandas as pd
-comparison = pd.merge(
-    fi_internal,
-    fi_permutation,
-    on="feature",
-    suffixes=("_internal", "_permutation"),
-)
-print(comparison)
-```
-
-### 4. Save Importances for Later Analysis
-
-```python
-# Get feature importances
-fi_df = module.get_fi(method="internal")
-
-# Save to disk
-output_path = module.path_results / "feature_importances.parquet"
-fi_df.to_parquet(output_path)
-
-# Save to CSV for easy inspection
-fi_df.to_csv(module.path_results / "feature_importances.csv", index=False)
-```
-
-## Integration with Workflow
-
-Feature importances are automatically calculated and saved during workflow execution through `ModuleResults`. However, you can also access them directly:
-
-```python
-from octopus.manager.workflow_runner import WorkflowTaskRunner
-from octopus.modules import Tako
-from octopus.types import ModelName
-
-# Define workflow
-workflow = [
-    Tako(task_id=0, models=[ModelName.RandomForestClassifier]),
-]
-
-# Run workflow
-runner = WorkflowTaskRunner(
-    study=study,
-    workflow=workflow,
-    cpus_per_outer_split=4,
-    log_dir=log_dir,
-)
-
-runner.run(outer_split_id=0, data_train=train_data, data_test=test_data)
-
-# After workflow completes, you can load modules and get importances
-from octopus.modules import Tako
-
-tako_dir = study.output_path / "outersplit0" / "task0" / "module"
-loaded_tako = Tako.load(tako_dir)
-
-# Get importances from loaded module
-fi_df = loaded_tako.get_fi(method="internal")
-```
-
-## Advanced Usage
-
-### Handling GridSearchCV Models
-
-The feature importance methods automatically unwrap `GridSearchCV` objects:
-
-```python
-from sklearn.model_selection import GridSearchCV
-from sklearn.ensemble import RandomForestClassifier
-from octopus.types import ModelName
-
-# If a model is wrapped in GridSearchCV, FI computation unwraps it
-tako = Tako(task_id=0, models=[ModelName.RandomForestClassifier])
-tako.fit(...)
-
-# best_estimator_ is automatically extracted from any GridSearchCV wrapper
-fi_df = tako.get_fi(method="internal")
-```
-
-### Custom Feature Importance
-
-For modules with custom importance calculation needs, override the methods:
-
-```python
-from octopus.modules import Task
-import pandas as pd
-
-class CustomModule(Task):
-    def _get_internal_importance(self) -> pd.DataFrame:
-        """Custom importance calculation."""
-        # Your custom logic here
-        custom_scores = self._calculate_custom_scores()
-
-        df = pd.DataFrame({
-            "feature": self.selected_features_,
-            "importance": custom_scores,
-        })
-        return df.sort_values("importance", ascending=False).reset_index(drop=True)
-```
-
-## Summary
-
-The feature importance functionality in Octopus modules provides:
-
-- **Unified interface** across all modules via `get_fi()`
-- **Multiple methods** (internal, permutation, coefficients) for different model types
-- **Automatic error handling** with clear, actionable error messages
-- **Standardized output** format (DataFrame with feature/importance columns)
-- **Easy integration** with workflows and results saving
-
-This makes it easy to understand which features are most important for your models and make informed decisions about feature selection and model interpretation.
+- **Permutation** is the safest default: model-agnostic and measured on data
+  the model has not been trained on.
+- **Group permutation** is preferable when features are strongly correlated —
+  permuting a single correlated feature underestimates its importance because
+  the model can fall back on its correlated partners.
+- **SHAP** captures how much each feature contributes to individual
+  predictions, but it is slower. Octopus reports only the mean absolute SHAP
+  value per feature, so its output cannot be used to explain individual
+  predictions.
+- **Internal** importances are cheap but are computed on training data and can
+  be biased towards high-cardinality features.

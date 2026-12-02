@@ -1,10 +1,10 @@
-# Octo
+# Tako
 
 
-Octo is the core ML module of Octopus. It combines Optuna-based hyperparameter
+Tako is the core ML module of Octopus. It combines Optuna-based hyperparameter
 optimization, cross-validated model training, optional ensemble selection, and
 multiple feature-importance methods into a single task. Most workflows begin and
-end with an Octo task -- the first to establish a baseline and produce feature
+end with an Tako task -- the first to establish a baseline and produce feature
 importances, the last to train a final model on the refined feature set.
 
 ## How it works
@@ -24,7 +24,7 @@ importances, the last to train a final model on the refined feature set.
    either the *combined* or *averaged* dev-set performance across inner splits
    (controlled by `scoring_method`).
 
-3. **MRMR feature subsets (optional).** When `n_mrmr_features` is set, Octo
+3. **MRMR feature subsets (optional).** When `n_mrmr_features` is set, Tako
    pre-computes MRMR feature subsets of various sizes. Optuna can then sample
    from these subsets during optimization, effectively searching over both
    hyperparameters and feature counts simultaneously.
@@ -37,8 +37,8 @@ importances, the last to train a final model on the refined feature set.
 ### Best bag construction
 
 5. **Build the best bag.** After optimization, the best trial's hyperparameters
-   are used to train a fresh bag of models (one per inner split) on the full
-   train+dev data. This "best bag" is the primary output model.
+   are used to train a fresh bag of models, one per inner split, each trained on
+   that split's training data. This "best bag" is the primary output model.
 
 6. **Feature importance calculation.** Feature importances are computed on the
    best bag using the methods specified in `fi_methods`:
@@ -47,22 +47,25 @@ importances, the last to train a final model on the refined feature set.
     - **`"constant"`**: A baseline method that returns equal importance for all
       features.
 
-7. **Feature selection.** Features are selected based on the computed
-   importances, typically those with positive permutation importance.
+7. **Feature selection.** Features with non-zero individual importance are
+   selected, using permutation, SHAP or constant importance in that priority
+   order. A correlated group can contribute multiple features, or none if all
+   individual importances are zero.
 
 ### Ensemble selection (optional)
 
 8. **Ensemble selection.** When `ensemble_selection=True`, the top
    `n_ensemble_candidates` trial bags are used as candidates. An ensemble
    optimization procedure (hill-climbing with replacement) finds the combination
-   of trial bags that maximizes dev-set performance. The resulting ensemble bag
-   replaces the best bag as the primary output.
+   of trial bags that maximizes dev-set performance. The ensemble result is
+   saved next to the best bag (`ensemble_selection/`). The next task in a
+   workflow always uses the best bag's selected features.
 
 ## Key parameters
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `models` | `["ExtraTreesClassifier"]` | Models to train (e.g., `ExtraTrees`, `RandomForest`, `XGB`, `CatBoost`) |
+| `models` | `None` (default models for the ML type) | Models to train, e.g. `[ModelName.ExtraTreesClassifier, ModelName.XGBClassifier]`. See the model tables in the [Classification](../../userguide/classification.md#available-models) and [Regression](../../userguide/regression.md) guides. |
 | `n_trials` | `200` | Number of Optuna hyperparameter optimization trials |
 | `n_inner_splits` | `5` | Inner cross-validation splits |
 | `inner_split_seeds` | `[0]` | Seeds for inner splits; more seeds = more robust |
@@ -78,7 +81,7 @@ importances, the last to train a final model on the refined feature set.
 
 ## When to use
 
-Octo is the workhorse of Octopus and should be used:
+Tako is the workhorse of Octopus and should be used:
 
 - As the **first task** to get a baseline and feature importances that downstream
   modules (e.g., MRMR) can consume.
@@ -97,6 +100,6 @@ Octo is the workhorse of Octopus and should be used:
 
 ## Examples
 
-- [Basic Classification](../../examples/basic_classification.md) — simplest Octo setup with a single task.
-- [Multi-Step Classification](../../examples/wf_multi_step_classification.md) — Octo as first and last task in a multi-step pipeline.
-- [Use Own Hyperparameters](../../examples/use_own_hyperparameters.md) — overriding Octo's default search space.
+- [Basic Classification](../../examples/basic_classification.md) — simplest Tako setup with a single task.
+- [Multi-Step Classification](../../examples/wf_multi_step_classification.md) — Tako as first and last task in a multi-step pipeline.
+- [Use Own Hyperparameters](../../examples/use_own_hyperparameters.md) — overriding Tako's default search space.

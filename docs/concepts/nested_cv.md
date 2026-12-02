@@ -124,11 +124,15 @@ predictions are averaged into a single ensemble prediction.
 
 Octopus creates outer and inner splits with several safeguards:
 
-- **Stratification.** For classification tasks the target distribution is
-  preserved in every split (`StratifiedGroupKFold`).
-- **Group-aware splitting.** When a `datasplit_group` column is provided,
-  related rows (e.g. multiple measurements from one patient) are kept together
-  in the same split. This prevents data leakage from correlated observations.
+- **Stratification.** When `stratification_col` is set, every split preserves
+  the distribution of that column (`StratifiedGroupKFold`). Otherwise
+  `GroupKFold` is used without stratification. For classification, set
+  `stratification_col` to the target column to keep class ratios balanced
+  across splits.
+- **Group-aware splitting.** Rows with the same `sample_id_col` value, or with
+  identical feature values, are kept together in the same split (e.g. multiple
+  measurements from one patient). This prevents data leakage from correlated
+  observations.
 - **Runtime validation.** After splitting, Octopus checks that no group
   appears in both train and test, that test splits cover all rows, and that no
   row is duplicated.
@@ -136,7 +140,7 @@ Octopus creates outer and inner splits with several safeguards:
 ### Workflow execution per outer split
 
 Each outer split runs the full workflow defined by the user, typically one or
-more feature-selection tasks followed by an [Octo](workflow/octo.md) ML task.
+more feature-selection tasks followed by an [Tako](workflow/tako.md) ML task.
 Feature selection also happens inside the outer split, using only the train+dev
 portion. This prevents the feature set from leaking information about the
 outer test data.
@@ -155,14 +159,14 @@ runtime.
 |-----------|---------|-------------|
 | `n_outer_splits` | 5 | Number of outer CV splits |
 | `outer_split_seed` | 0 | Random seed for outer splits |
-| `n_inner_splits` | 5 | Number of inner CV splits (set on the Octo task) |
+| `n_inner_splits` | 5 | Number of inner CV splits (set on the Tako task) |
 | `inner_split_seeds` | `[0]` | Seeds for inner splits; more seeds = more robust |
 | `n_trials` | 200 | Number of Optuna trials per outer split |
 | `ensemble_selection` | `False` | Combine multiple trial Bags into a meta-ensemble |
 
 ```python
 from octopus.study import OctoClassification
-from octopus.modules import Octo
+from octopus.modules import Tako
 
 study = OctoClassification(
     study_name="nested_cv_example",
@@ -173,7 +177,7 @@ study = OctoClassification(
     stratification_col="diagnosis",
     n_outer_splits=5,
     workflow=[
-        Octo(
+        Tako(
             task_id=0,
             depends_on=None,
             n_inner_splits=5,
@@ -186,8 +190,8 @@ study = OctoClassification(
 
 ## Practical guidance
 
-**Defaults work well for most cases.** With 5 outer and 5 inner splits
-Octopus already trains 25 models per Optuna trial. This gives stable
+**Defaults work well for most cases.** With 5 outer and 5 inner splits, each
+Optuna trial trains 5 models per outer split, 25 in total. This gives stable
 estimates for datasets in the 100 to 1 000 sample range.
 
 **When to increase splits.** If your dataset is very small (< 100 samples)

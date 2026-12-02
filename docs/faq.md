@@ -29,6 +29,8 @@ Its default value 0 uses all available CPUs.
 Positive values specify the total number of CPUs to be used.
 Negative values indicate `abs(n_cpus)` to leave free, e.g. -1 means use all but one CPU.
 Setting `n_cpus` to 1 disables all parallel processing and runs the study sequentially.
+Values larger than the number of available CPUs raise an error.
+When connecting to an existing Ray cluster (see below), `n_cpus` is ignored and the cluster's CPUs are used.
 
 Internally, the `ResourceConfig` class is responsible for handling these constraints. Therein, nomenclature is as follows:
 
@@ -46,6 +48,7 @@ While `octopus`-internal modules use their `n_assigned_cpus` parameter to adhere
 * Calling `threadpoolctl.threadpool_limits(limits=n_cpus_per_worker)`
 
 for/in every worker process.
+Inside a worker, the individual trainings of a bag run as single-threaded tasks, with up to `n_assigned_cpus` of them in parallel.
 
 ## What is Ray and what does it have to do with parallelization?
 
@@ -96,15 +99,11 @@ RAY_ADDRESS=<HEAD_NODE_IP>:6379 python examples/wf_octo_autogluon.py
 ray stop
 ```
 
-## Why don't the `TabularNNRegressor` and `TabularNNClassifier` models run with active inner parallelization?
+## Why doesn't the `TabularNNRegressor` model run with active inner parallelization?
 
-Both models are using `pytorch` which ships its own OpenMP library that is incompatible with many OpenMP implementations (system-wide and/or provided by other packages).
+The model uses `pytorch`, which ships its own OpenMP library that is incompatible with many OpenMP implementations (system-wide and/or provided by other packages).
 This can lead to crashes or deadlock and macOS and Linux systems.
-This is why we decided to restrict the number of parallel threads inside `pytorch` via
-
-```py
-torch.set_num_threads(1)
-```
+This is why the number of `pytorch` threads is limited via the model's `n_threads` parameter, which defaults to 1.
 
 See https://github.com/pytorch/pytorch/issues/91547#issuecomment-1370011188 for more details.
 

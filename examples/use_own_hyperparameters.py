@@ -2,7 +2,7 @@
 
 # This example demonstrates how to use custom hyperparameters with Octopus.
 # The key difference from the basic example is the use of the `hyperparameters` parameter
-# in the Octo configuration, where you can define custom hyperparameter ranges
+# in the Tako configuration, where you can define custom hyperparameter ranges
 # for each model using the Hyperparameter class.
 
 # Instead of letting Optuna automatically search the hyperparameter space,

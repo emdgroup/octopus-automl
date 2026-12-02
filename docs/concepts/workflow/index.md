@@ -19,7 +19,7 @@ Octopus ships two kinds of modules:
 | Type | Purpose | Examples |
 |------|---------|----------|
 | **Feature Selection** | Reduce the number of features | [ROC](roc.md), [MRMR](mrmr.md), [Boruta](boruta.md) |
-| **Machine Learning** | Train models, optimize hyperparameters, and optionally select features | [Octo](octo.md), [AutoGluon](autogluon.md) |
+| **Machine Learning** | Train models, optimize hyperparameters, and optionally select features | [Tako](tako.md), [AutoGluon](autogluon.md) |
 
 Both types return a list of **selected features** that the next task in the workflow can consume.
 
@@ -37,26 +37,26 @@ the `task_id` of a prior task.
 A typical three-step pipeline looks like this:
 
 ```
-Task 0 (Octo)          all 30 features
+Task 0 (Tako)          all 30 features
         |
         v               selected_features (e.g. 20)
 Task 1 (MRMR)          receives 20 features from Task 0
         |
         v               selected_features (e.g. 15)
-Task 2 (Octo)          receives 15 features from Task 1
+Task 2 (Tako)          receives 15 features from Task 1
 ```
 
 In Python this translates to:
 
 ```python
 from octopus.study import OctoClassification
-from octopus.modules import Mrmr, Octo
+from octopus.modules import Mrmr, Tako
 from octopus.types import ModelName
 
 study = OctoClassification(
     ...,
     workflow=[
-        Octo(
+        Tako(
             task_id=0,
             depends_on=None,
             description="step1_octo_full",
@@ -71,7 +71,7 @@ study = OctoClassification(
             description="step2_mrmr",
             n_features=15,
         ),
-        Octo(
+        Tako(
             task_id=2,
             depends_on=1,
             description="step3_octo_reduced",
@@ -101,7 +101,7 @@ expensive:
 |--------|-------|-------------|
 | **[ROC](roc.md)** | scipy, networkx (custom) | Removes correlated features using graph-based grouping |
 | **[MRMR](mrmr.md)** | Custom implementation | Maximum Relevance Minimum Redundancy filter |
-| **[Boruta](boruta.md)** | Custom (based on BorutaPy) | Shadow-feature statistical test |
+| **[Boruta](boruta.md)** | boruta (BorutaPy) | Shadow-feature statistical test |
 
 ---
 
@@ -109,5 +109,5 @@ expensive:
 
 | Module | Description |
 |--------|-------------|
-| **[Octo](octo.md)** | Core ML module with HPO, ensembling, and feature importance |
+| **[Tako](tako.md)** | Core ML module with HPO, ensembling, and feature importance |
 | **[AutoGluon](autogluon.md)** | AutoGluon TabularPredictor wrapper |

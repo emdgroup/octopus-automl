@@ -12,23 +12,27 @@ Issues are classified by severity:
 
 - Dataset has fewer than 20 samples
 - Duplicate values in the row ID column
-- Missing values in target, duration, event, row ID, or stratification columns
-- Features where every value is missing
+- Missing values in target, duration, event, sample ID, row ID, or
+  stratification columns
+- Sample IDs that look like missing values (e.g. `"None"`, `"NA"`, empty
+  strings)
+- High missing value rate in feature columns (> 25%) or rows (> 50%)
 
 **Warning** (logged, training continues):
 
-- Class imbalance (majority class > 80% of samples)
-- High missing value rate in feature columns (> 25%) or rows (> 50%)
-- Features highly correlated with the target (> 0.95, potential data leakage)
-- Highly correlated feature pairs (> 0.8)
-- Duplicate rows or identical features
-- Integer columns with very few unique values (may be categorical)
-- Skewed or heavy-tailed target distributions (regression)
+- Duplicate rows, duplicated features, or identical features
+- Integer columns with few unique values (≤ 5, may be categorical)
+- Similar-looking strings in categorical columns (possible typos)
 
 **Info** (recorded in the report only):
 
-- Low missing value rates
+- Low missing value rates in feature columns or rows
+- Highly correlated feature pairs (> 0.8)
 - Infinity values in numeric features
+
+Features with only a single unique value, including features where every value
+is missing, are removed automatically during data preparation, before the
+health check runs.
 
 ## Customizing thresholds
 
@@ -39,9 +43,7 @@ from octopus.study.healthChecker import HealthCheckConfig
 
 config = HealthCheckConfig(
     missing_value_column_threshold=0.30,   # flag features with >30% missing (default: 0.25)
-    class_imbalance_threshold=0.90,        # flag if majority class >90% (default: 0.80)
     minimum_samples_threshold=50,          # require at least 50 samples (default: 20)
-    target_leakage_threshold=0.99,         # raise leakage threshold (default: 0.95)
     feature_correlation_threshold=0.90,    # flag correlated features >0.90 (default: 0.80)
 )
 

@@ -32,7 +32,7 @@ pip install "octopus-automl[autogluon,examples]"
 
 ```python
 from octopus.example_data import load_breast_cancer_data
-from octopus.modules import Octo
+from octopus.modules import Tako
 from octopus.study import OctoClassification
 from octopus.types import ModelName
 
@@ -48,7 +48,7 @@ study = OctoClassification(
     sample_id_col="index",
     stratification_col="target",
     workflow=[
-        Octo(
+        Tako(
             task_id=0,
             depends_on=None,
             models=[ModelName.ExtraTreesClassifier],
@@ -69,8 +69,8 @@ print(f"Results saved to: {study.output_path}")
 
 Octopus performed the following steps automatically:
 
-1. **Data health check** — validated your dataset for missing values, class
-   imbalance, duplicate rows, and potential leakage.
+1. **Data health check** — validated your dataset for missing values,
+   duplicate rows, and highly correlated features.
 2. **Outer cross-validation** — split the data into 5 outer folds. Each fold
    holds out 20 % as a test set that is never used for training or tuning.
 3. **Inner cross-validation + HPO** — within each outer fold, further split
@@ -121,5 +121,5 @@ print(f"FI entries:  {len(diag.fi)} rows")
   censored data.
 - **[Workflow & Modules](concepts/workflow/index.md)** — chain feature selection
   and ML modules into multi-step pipelines.
-- **[Examples](examples/index.md)** — runnable end-to-end workflows from basic to
+- **[Examples](examples/basic_classification.md)** — runnable end-to-end workflows from basic to
   advanced.

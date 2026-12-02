@@ -5,4 +5,4 @@
     - [ROC](roc.md)
 - Machine Learning
     - [AutoGluon](autogluon.md)
-    - [Octo](octo.md)
+    - [Tako](tako.md)

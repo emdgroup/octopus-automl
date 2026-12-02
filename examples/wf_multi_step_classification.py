@@ -6,7 +6,7 @@ This example demonstrates a multi-step workflow using:
 - 5 outer splits, 5 inner splits
 - 100 trials for hyperparameter optimization
 - ExtraTreesClassifier model
-- Sequential tasks: Octo -> Mrmr -> Octo (with reduced features)
+- Sequential tasks: Tako -> Mrmr -> Tako (with reduced features)
 
 Run this script before using the analysis_classification.ipynb notebook::
 

@@ -9,7 +9,7 @@ except ImportError:
 
         def __init__(self, *args, **kwargs):
             raise ImportError(
-                "AutoGluon is not installed. Please install it with `pip install octopus[autogluon]` to use this module."
+                "AutoGluon is not installed. Please install it with `pip install 'octopus-automl[autogluon]'` to use this module."
             )
 
 

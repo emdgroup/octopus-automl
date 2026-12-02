@@ -37,7 +37,7 @@ Outer Split 0
        └─ Training 2  (fit on inner split 2 train, evaluated on split 2 dev)
 ```
 
-When `ensemble_selection=True` is set on the [Octo](workflow/octo.md) task,
+When `ensemble_selection=True` is set on the [Tako](workflow/tako.md) task,
 multiple Bags from different Optuna trials are combined into a larger
 meta-ensemble (see [Ensemble Selection](#ensemble-selection) below).
 
@@ -53,10 +53,11 @@ live inside a [Bag](#bag) and contribute to its ensemble predictions.
 An optional post-processing step where the top-performing Bags from Optuna
 trials are greedily combined into a meta-ensemble. The selection procedure
 (hill-climbing with replacement) picks the subset of Bags that maximizes dev
-performance. The resulting ensemble Bag replaces the best single-trial Bag as
-the primary model for that outer split.
+performance. The ensemble result is saved next to the best Bag
+(`ensemble_selection/`). The next task in a workflow always uses the best
+Bag's selected features.
 
-Enabled by setting `ensemble_selection=True` on the Octo task.
+Enabled by setting `ensemble_selection=True` on the Tako task.
 
 ## See also
 
