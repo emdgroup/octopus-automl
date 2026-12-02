@@ -46,7 +46,6 @@ study = OctoClassification(
                 ModelName.ExtraTreesClassifier,
                 ModelName.RandomForestClassifier,
                 ModelName.XGBClassifier,
-                ModelName.CatBoostClassifier,
             ],
             max_outliers=0,
             fi_methods=[FIComputeMethod.PERMUTATION],
