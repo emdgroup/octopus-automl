@@ -37,7 +37,7 @@ which real features carry true signal.
 
 5. **Post-selection evaluation.** The selected features are evaluated on dev
    (cross-validated) and test sets using both a refit and a grid-search + refit
-   strategy, matching the pattern used by RFE and SFS.
+   strategy.
 
 ## Key parameters
 

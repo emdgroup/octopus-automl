@@ -155,4 +155,4 @@ predictor = TaskPredictorTest(
 )
 ```
 
-See the [API Reference](../reference/predict.md) for full details.
+See the [API Reference](../reference/poststudy.md) for full details.

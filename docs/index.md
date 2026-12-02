@@ -65,5 +65,5 @@ Octopus is a lightweight AutoML framework specifically designed for small datase
 - **[Getting Started](getting_started.md)** — Install Octopus and run your first study in five minutes.
 - **[User Guide](userguide/userguide.md)** — Hands-on, step-by-step guides that show you *how* to configure and run each task type (classification, regression, survival analysis) with all available options.
 - **[Concepts](concepts/concepts.md)** — Understand *why* Octopus works the way it does: nested CV, workflows, information leakage prevention, and feature importance.
-- **[Examples](examples/index.md)** — Runnable end-to-end workflows from basic to advanced.
+- **[Examples](examples/basic_classification.md)** — Runnable end-to-end workflows from basic to advanced.
 - **[API Reference](reference/reference.md)** — Auto-generated reference for all public classes and functions.

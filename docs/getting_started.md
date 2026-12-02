@@ -121,5 +121,5 @@ print(f"FI entries:  {len(diag.fi)} rows")
   censored data.
 - **[Workflow & Modules](concepts/workflow/index.md)** — chain feature selection
   and ML modules into multi-step pipelines.
-- **[Examples](examples/index.md)** — runnable end-to-end workflows from basic to
+- **[Examples](examples/basic_classification.md)** — runnable end-to-end workflows from basic to
   advanced.

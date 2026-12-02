@@ -46,7 +46,7 @@ of each group.
 ROC is ideal as the **first task** in a workflow. It is fast (no model training
 required), deterministic, and typically removes 10-40% of features in datasets
 with many correlated columns. Running ROC before heavier modules like Tako or
-RFE reduces their runtime and search space significantly.
+Boruta reduces their runtime and search space significantly.
 
 ## Limitations
 

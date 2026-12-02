@@ -57,7 +57,8 @@ for example_script in chain.from_iterable([EXAMPLES_DIR.glob("*.py"), EXAMPLES_D
 
     target_file = target_dir / f"{example_script.stem}.md"
 
-    if not target_file.exists() or FORCE:
+    is_stale = not target_file.exists() or target_file.stat().st_mtime < example_script.stat().st_mtime
+    if is_stale or FORCE:
         env = os.environ | {"ALWAYS_OVERWRITE_STUDY": "yes"}
 
         if example_script.suffix == ".py":
