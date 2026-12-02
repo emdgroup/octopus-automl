@@ -17,7 +17,7 @@ Octopus computes feature importances at two points:
 | --- | --- | --- | --- |
 | Internal | `internal` | Tree-based and linear models | Uses the model's `feature_importances_` or coefficient magnitudes. Fast, but computed on training data. |
 | Permutation | `permutation` | Any model | Shuffles one feature at a time and measures the drop in the target metric. |
-| Group permutation | `group_permutation` | Any model | Permutation importance for individual features **and** correlated feature groups. Post-study only. |
+| Group permutation | `group_permutation` | Any model | Permutation importance for individual features **and** correlated feature groups. Tako includes groups when computing `permutation`; the post-study API uses the `group_permutation` identifier. |
 | SHAP | `shap` | Any model | Model-agnostic Shapley values (kernel, permutation or exact explainer). |
 | LOFO | `lofo` | Any model | Leave-one-feature-out. |
 | Constant | `constant` | Any model | Assigns equal importance to all features (fallback). |
