@@ -101,7 +101,7 @@ expensive:
 |--------|-------|-------------|
 | **[ROC](roc.md)** | scipy, networkx (custom) | Removes correlated features using graph-based grouping |
 | **[MRMR](mrmr.md)** | Custom implementation | Maximum Relevance Minimum Redundancy filter |
-| **[Boruta](boruta.md)** | Custom (based on BorutaPy) | Shadow-feature statistical test |
+| **[Boruta](boruta.md)** | boruta (BorutaPy) | Shadow-feature statistical test |
 
 ---
 

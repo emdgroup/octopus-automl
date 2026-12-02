@@ -27,13 +27,10 @@ in your data — not just a subset. These predictions are collected in the
 `predictions.parquet` files inside each outer split and are aggregated by
 [`StudyDiagnostics`](../userguide/output_structure.md#studydiagnostics).
 
-For classification, each prediction includes:
-
-- **Predicted probabilities** (`pred_proba_0`, `pred_proba_1`, …) — the
-  ensemble's probability estimate for each class.
-- **Predicted class** (`pred_class`) — the class with the highest probability.
-
-For regression, each prediction includes a single `prediction` column.
+Each prediction has a `prediction` column. For classification, this is the
+predicted class, and there is one probability column per class label (`0`,
+`1`, …) with the ensemble's probability estimate. For regression, `prediction`
+is the predicted value.
 
 ## Bags and ensembles
 

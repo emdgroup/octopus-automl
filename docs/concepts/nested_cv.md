@@ -124,11 +124,15 @@ predictions are averaged into a single ensemble prediction.
 
 Octopus creates outer and inner splits with several safeguards:
 
-- **Stratification.** For classification tasks the target distribution is
-  preserved in every split (`StratifiedGroupKFold`).
-- **Group-aware splitting.** When a `datasplit_group` column is provided,
-  related rows (e.g. multiple measurements from one patient) are kept together
-  in the same split. This prevents data leakage from correlated observations.
+- **Stratification.** When `stratification_col` is set, every split preserves
+  the distribution of that column (`StratifiedGroupKFold`). Otherwise
+  `GroupKFold` is used without stratification. For classification, set
+  `stratification_col` to the target column to keep class ratios balanced
+  across splits.
+- **Group-aware splitting.** Rows with the same `sample_id_col` value, or with
+  identical feature values, are kept together in the same split (e.g. multiple
+  measurements from one patient). This prevents data leakage from correlated
+  observations.
 - **Runtime validation.** After splitting, Octopus checks that no group
   appears in both train and test, that test splits cover all rows, and that no
   row is duplicated.
@@ -186,8 +190,8 @@ study = OctoClassification(
 
 ## Practical guidance
 
-**Defaults work well for most cases.** With 5 outer and 5 inner splits
-Octopus already trains 25 models per Optuna trial. This gives stable
+**Defaults work well for most cases.** With 5 outer and 5 inner splits, each
+Optuna trial trains 5 models per outer split, 25 in total. This gives stable
 estimates for datasets in the 100 to 1 000 sample range.
 
 **When to increase splits.** If your dataset is very small (< 100 samples)

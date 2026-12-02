@@ -37,8 +37,8 @@ importances, the last to train a final model on the refined feature set.
 ### Best bag construction
 
 5. **Build the best bag.** After optimization, the best trial's hyperparameters
-   are used to train a fresh bag of models (one per inner split) on the full
-   train+dev data. This "best bag" is the primary output model.
+   are used to train a fresh bag of models, one per inner split, each trained on
+   that split's training data. This "best bag" is the primary output model.
 
 6. **Feature importance calculation.** Feature importances are computed on the
    best bag using the methods specified in `fi_methods`:
@@ -47,16 +47,19 @@ importances, the last to train a final model on the refined feature set.
     - **`"constant"`**: A baseline method that returns equal importance for all
       features.
 
-7. **Feature selection.** Features are selected based on the computed
-   importances, typically those with positive permutation importance.
+7. **Feature selection.** Features with non-zero individual importance are
+   selected, using permutation, SHAP or constant importance in that priority
+   order. A correlated group can contribute multiple features, or none if all
+   individual importances are zero.
 
 ### Ensemble selection (optional)
 
 8. **Ensemble selection.** When `ensemble_selection=True`, the top
    `n_ensemble_candidates` trial bags are used as candidates. An ensemble
    optimization procedure (hill-climbing with replacement) finds the combination
-   of trial bags that maximizes dev-set performance. The resulting ensemble bag
-   replaces the best bag as the primary output.
+   of trial bags that maximizes dev-set performance. The ensemble result is
+   saved next to the best bag (`ensemble_selection/`). The next task in a
+   workflow always uses the best bag's selected features.
 
 ## Key parameters
 

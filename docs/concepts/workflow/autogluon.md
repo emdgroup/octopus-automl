@@ -26,15 +26,14 @@ handles the rest.
       (`"good_quality"` and above).
     - Uses `n_bag_splits` for bagging/cross-validation within each model.
 
-3. **Evaluate performance.** After training, the module evaluates on train, dev
-   (out-of-split), and test partitions. Scores are computed using both
-   AutoGluon's built-in metrics and Octopus's metric implementations for
-   cross-comparison.
+3. **Evaluate performance.** The out-of-fold (dev) and test predictions are
+   scored with Octopus's metric implementations for every metric of the ML
+   type.
 
-4. **Feature importance.** Permutation feature importance is computed on the test
-   set using AutoGluon's `feature_importance()` method with confidence bands
-   (15 shuffle sets, 95% confidence). If feature groups are defined, group-level
-   importances are also calculated.
+4. **Feature importance.** Permutation feature importance is computed on the
+   out-of-fold data with AutoGluon's `feature_importance()` method (99%
+   confidence bands, up to 5,000 rows). Group-level importances are not
+   supported.
 
 5. **Sklearn-compatible model.** The fitted AutoGluon predictor is wrapped in a
    sklearn-compatible class (`SklearnClassifier` or `SklearnRegressor`) so that
@@ -80,8 +79,8 @@ AutoGluon is ideal when:
 - You want a **fully automated baseline** with minimal configuration effort.
 - You want to **compare** Tako's manually-configured pipeline against an
   AutoML approach.
-- You need access to model types not available in Tako (e.g., neural networks,
-  KNN, linear models, LightGBM).
+- You need model types not available in Tako (e.g., KNN, LightGBM, or neural
+  networks for classification).
 - Time-constrained scenarios where setting a `time_limit` and a `presets` level
   is sufficient.
 
@@ -89,7 +88,7 @@ AutoGluon is ideal when:
 
 - AutoGluon **does not perform feature selection**. All input features are passed
   through. Combine it with upstream feature-selection modules if needed.
-- Requires the `autogluon` optional dependency (`pip install octopus[autogluon]`).
+- Requires the `autogluon` optional dependency (`pip install "octopus-automl[autogluon]"`).
 - Higher-quality presets (`"best_quality"`, `"high_quality"`) use multi-layer
   stacking which is memory-intensive and can be slow.
 - The module integrates with Ray for resource management, which can conflict with

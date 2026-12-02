@@ -27,8 +27,9 @@ relevance signal and compresses the feature set for the next training round.
     - **Step *k*:** For each remaining candidate, compute its MRMR score as
       *relevance / mean-correlation-with-already-selected* (ratio mode, the
       default). The candidate with the highest score is added.
-    - Near-perfect correlations (>1 - 1e-8) are penalized with a large finite
-      value to avoid numerical instability.
+    - Near-perfect correlations (≥ 1 - 1e-8) are left out of the mean. If a
+      candidate is near-perfectly correlated with every selected feature, its
+      redundancy is set to a large value, so it is effectively never picked.
     - Ties are broken deterministically.
 
 4. **Stop after `n_features`.** The algorithm returns exactly `n_features`

@@ -53,8 +53,9 @@ live inside a [Bag](#bag) and contribute to its ensemble predictions.
 An optional post-processing step where the top-performing Bags from Optuna
 trials are greedily combined into a meta-ensemble. The selection procedure
 (hill-climbing with replacement) picks the subset of Bags that maximizes dev
-performance. The resulting ensemble Bag replaces the best single-trial Bag as
-the primary model for that outer split.
+performance. The ensemble result is saved next to the best Bag
+(`ensemble_selection/`). The next task in a workflow always uses the best
+Bag's selected features.
 
 Enabled by setting `ensemble_selection=True` on the Tako task.
 
