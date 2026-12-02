@@ -4,7 +4,7 @@
 
 AutoGluon wraps the [AutoGluon TabularPredictor](https://auto.gluon.ai/) to
 provide fully automated model selection, hyperparameter tuning, and
-stacking/ensembling within an Octopus workflow. Unlike Octo, which exposes
+stacking/ensembling within an Octopus workflow. Unlike Tako, which exposes
 fine-grained control over optimization, AutoGluon aims for a hands-off
 experience: you configure a quality preset and a time budget, and AutoGluon
 handles the rest.
@@ -78,9 +78,9 @@ model families:
 AutoGluon is ideal when:
 
 - You want a **fully automated baseline** with minimal configuration effort.
-- You want to **compare** Octo's manually-configured pipeline against an
+- You want to **compare** Tako's manually-configured pipeline against an
   AutoML approach.
-- You need access to model types not available in Octo (e.g., neural networks,
+- You need access to model types not available in Tako (e.g., neural networks,
   KNN, linear models, LightGBM).
 - Time-constrained scenarios where setting a `time_limit` and a `presets` level
   is sufficient.
@@ -93,8 +93,8 @@ AutoGluon is ideal when:
 - Higher-quality presets (`"best_quality"`, `"high_quality"`) use multi-layer
   stacking which is memory-intensive and can be slow.
 - The module integrates with Ray for resource management, which can conflict with
-  Octo's own Ray usage if not configured carefully.
+  Tako's own Ray usage if not configured carefully.
 
 ## Examples
 
-- [Octo & AutoGluon](../../examples/wf_octo_autogluon.md) — runs Octo and AutoGluon side by side on the same dataset.
+- [Tako & AutoGluon](../../examples/wf_octo_autogluon.md) — runs Tako and AutoGluon side by side on the same dataset.

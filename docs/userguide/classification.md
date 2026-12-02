@@ -60,7 +60,7 @@ df = pd.DataFrame({
 
 ```python
 from octopus.study import OctoClassification
-from octopus.modules import Octo
+from octopus.modules import Tako
 from octopus.types import ModelName
 
 study = OctoClassification(
@@ -71,7 +71,7 @@ study = OctoClassification(
     sample_id_col="sample_id",
     stratification_col="target",
     workflow=[
-        Octo(
+        Tako(
             task_id=0,
             depends_on=None,
             description="classification_step",
@@ -123,7 +123,7 @@ study = OctoClassification(
     sample_id_col="sample_id",
     stratification_col="target",
     workflow=[
-        Octo(
+        Tako(
             task_id=0,
             depends_on=None,
             models=[
@@ -155,7 +155,7 @@ study = OctoClassification(
 | `GaussianProcessClassifier` | Kernel | No | Best for very small datasets |
 
 Models marked as "Default" are included automatically when you don't specify a `models` list
-in the `Octo` configuration.
+in the `Tako` configuration.
 
 ## Available Metrics
 
@@ -194,7 +194,7 @@ in the `Octo` configuration.
 ## Feature Importance
 
 Octopus can compute feature importances using several methods via the `fi_methods`
-parameter in the `Octo` configuration:
+parameter in the `Tako` configuration:
 
 - **`permutation`** — Permutation importance: measures how much performance drops when
   a feature's values are shuffled. Model-agnostic and reliable.
@@ -206,7 +206,7 @@ Tree-based models also provide built-in (internal) feature importances automatic
 ```python
 from octopus.types import FIComputeMethod
 
-Octo(
+Tako(
     ...,
     fi_methods=[FIComputeMethod.PERMUTATION, FIComputeMethod.SHAP],
 )
@@ -216,11 +216,11 @@ Octo(
 
 For runnable end-to-end examples, see:
 
-- [Basic Classification](../examples/basic_classification.md): The simplest way to run a binary classification study with a single Octo step.
+- [Basic Classification](../examples/basic_classification.md): The simplest way to run a binary classification study with a single Tako step.
 - [Multiclass Wine](../examples/wf_multiclass_wine.md): Shows how Octopus handles three or more classes using the Wine dataset.
 - [ROC Feature Filtering](../examples/wf_roc_octo.md): Demonstrates removing correlated features with ROC before training a model.
-- [Multi-Step Classification](../examples/wf_multi_step_classification.md): Chains Octo, MRMR, and Octo into a three-step pipeline that progressively narrows the feature set.
-- [Octo & AutoGluon](../examples/wf_octo_autogluon.md): Runs Octo and AutoGluon independently on the same data to compare approaches.
+- [Multi-Step Classification](../examples/wf_multi_step_classification.md): Chains Tako, MRMR, and Tako into a three-step pipeline that progressively narrows the feature set.
+- [Tako & AutoGluon](../examples/wf_octo_autogluon.md): Runs Tako and AutoGluon independently on the same data to compare approaches.
 
 ## See also
 

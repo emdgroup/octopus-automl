@@ -58,7 +58,7 @@ df = pd.DataFrame({
 
 ```python
 from octopus.study import OctoRegression
-from octopus.modules import Octo
+from octopus.modules import Tako
 from octopus.types import ModelName
 
 study = OctoRegression(
@@ -68,7 +68,7 @@ study = OctoRegression(
     target_col="yield",
     sample_id_col="sample_id",
     workflow=[
-        Octo(
+        Tako(
             task_id=0,
             depends_on=None,
             description="regression_step",
@@ -134,7 +134,7 @@ gradient boosting and neural networks:
 | `TabularNNRegressor` | Neural network | No | Embedding-based NN for mixed feature types |
 
 Models marked as "Default" are included automatically when you don't specify a `models`
-list in the `Octo` configuration.
+list in the `Tako` configuration.
 
 !!! note
     Linear models (`ElasticNetRegressor`, `RidgeRegressor`, `ARDRegressor`, `SvrRegressor`,
@@ -153,7 +153,7 @@ Feature importance methods work the same way as in classification:
 ```python
 from octopus.types import FIComputeMethod
 
-Octo(
+Tako(
     ...,
     fi_methods=[FIComputeMethod.PERMUTATION],
 )
@@ -168,7 +168,7 @@ reasonable parameter ranges:
 ```python
 from octopus.models.hyperparameter import IntHyperparameter, FloatHyperparameter
 
-Octo(
+Tako(
     ...,
     models=[ModelName.RandomForestRegressor],
     hyperparameters={
@@ -188,7 +188,7 @@ For runnable end-to-end examples, see:
 
 - [Basic Regression](../examples/basic_regression.md): The simplest way to run a regression study using the diabetes dataset.
 - [Use Own Hyperparameters](../examples/use_own_hyperparameters.md): Shows how to define your own hyperparameter search ranges instead of using the defaults.
-- [Multi-Step Regression](../examples/wf_multi_step_regression.md): Chains Octo and MRMR into a multi-step pipeline that selects features before final model training.
+- [Multi-Step Regression](../examples/wf_multi_step_regression.md): Chains Tako and MRMR into a multi-step pipeline that selects features before final model training.
 
 ## See also
 

@@ -6,13 +6,13 @@ MRMR is a greedy filter method that selects a fixed-size feature subset by
 balancing two competing objectives: each selected feature should be highly
 relevant to the target, and the selected features should be as uncorrelated with
 each other as possible. This makes MRMR an effective bridge step between two
-Octo tasks -- it uses the feature importances from a preceding Octo run as the
+Tako tasks -- it uses the feature importances from a preceding Tako run as the
 relevance signal and compresses the feature set for the next training round.
 
 ## How it works
 
 1. **Obtain relevance scores.** In the default `"permutation"` mode, MRMR reads
-   the permutation feature importances produced by a prior Octo task (specified
+   the permutation feature importances produced by a prior Tako task (specified
    via `fi_method`). It aggregates importance values across inner splits, keeps
    only features with positive importance, and uses these as the relevance
    vector. Alternatively, when `relevance_method="f_statistics"`, MRMR computes
@@ -45,13 +45,13 @@ relevance signal and compresses the feature set for the next training round.
 ## When to use
 
 MRMR works best as a **middle step** in a multi-task workflow, typically placed
-between two Octo runs:
+between two Tako runs:
 
 ```
-Octo (full features) → MRMR (reduce to top N) → Octo (refined features)
+Tako (full features) → MRMR (reduce to top N) → Tako (refined features)
 ```
 
-It leverages the feature importances from the first Octo to build a compact,
+It leverages the feature importances from the first Tako to build a compact,
 low-redundancy feature set for the second. It is also useful when you have a
 target feature count in mind and want a fast, non-iterative way to get there.
 
@@ -67,5 +67,5 @@ target feature count in mind and want a fast, non-iterative way to get there.
 
 ## Examples
 
-- [Multi-Step Classification](../../examples/wf_multi_step_classification.md) — Octo → MRMR → Octo pipeline for classification.
+- [Multi-Step Classification](../../examples/wf_multi_step_classification.md) — Tako → MRMR → Tako pipeline for classification.
 - [Multi-Step Regression](../../examples/wf_multi_step_regression.md) — same pattern applied to regression.

@@ -54,7 +54,7 @@ typically the stronger model.
 
 ## Feature importances
 
-Each [Octo](workflow/octo.md) task computes feature importances using the
+Each [Tako](workflow/tako.md) task computes feature importances using the
 methods specified in `fi_methods` (default: permutation). Importances are
 computed per outer split and per inner split, then aggregated.
 

@@ -1,10 +1,10 @@
-# Octo
+# Tako
 
 
-Octo is the core ML module of Octopus. It combines Optuna-based hyperparameter
+Tako is the core ML module of Octopus. It combines Optuna-based hyperparameter
 optimization, cross-validated model training, optional ensemble selection, and
 multiple feature-importance methods into a single task. Most workflows begin and
-end with an Octo task -- the first to establish a baseline and produce feature
+end with an Tako task -- the first to establish a baseline and produce feature
 importances, the last to train a final model on the refined feature set.
 
 ## How it works
@@ -24,7 +24,7 @@ importances, the last to train a final model on the refined feature set.
    either the *combined* or *averaged* dev-set performance across inner splits
    (controlled by `scoring_method`).
 
-3. **MRMR feature subsets (optional).** When `n_mrmr_features` is set, Octo
+3. **MRMR feature subsets (optional).** When `n_mrmr_features` is set, Tako
    pre-computes MRMR feature subsets of various sizes. Optuna can then sample
    from these subsets during optimization, effectively searching over both
    hyperparameters and feature counts simultaneously.
@@ -78,7 +78,7 @@ importances, the last to train a final model on the refined feature set.
 
 ## When to use
 
-Octo is the workhorse of Octopus and should be used:
+Tako is the workhorse of Octopus and should be used:
 
 - As the **first task** to get a baseline and feature importances that downstream
   modules (e.g., MRMR) can consume.
@@ -97,6 +97,6 @@ Octo is the workhorse of Octopus and should be used:
 
 ## Examples
 
-- [Basic Classification](../../examples/basic_classification.md) — simplest Octo setup with a single task.
-- [Multi-Step Classification](../../examples/wf_multi_step_classification.md) — Octo as first and last task in a multi-step pipeline.
-- [Use Own Hyperparameters](../../examples/use_own_hyperparameters.md) — overriding Octo's default search space.
+- [Basic Classification](../../examples/basic_classification.md) — simplest Tako setup with a single task.
+- [Multi-Step Classification](../../examples/wf_multi_step_classification.md) — Tako as first and last task in a multi-step pipeline.
+- [Use Own Hyperparameters](../../examples/use_own_hyperparameters.md) — overriding Tako's default search space.

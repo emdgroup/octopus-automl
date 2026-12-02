@@ -1,10 +1,10 @@
-"""Example: Parallel Octo and AutoGluon workflow for binary classification."""
+"""Example: Parallel Tako and AutoGluon workflow for binary classification."""
 
-# This example demonstrates how to use Octopus with both Octo and AutoGluon modules
+# This example demonstrates how to use Octopus with both Tako and AutoGluon modules
 # in a PARALLEL workflow for binary classification. In this case, both modules are run on the same input data.
 #
 # The workflow includes:
-# 1. Octo module
+# 1. Tako module
 # 2. AutoGluon module
 # Both modules operate on the same base input data.
 
@@ -62,7 +62,7 @@ print(f"Class distribution:\n{df['target'].value_counts()}")
 print(f"Class balance: {df['target'].value_counts(normalize=True).to_dict()}")
 print("=====================================\n")
 
-### Create and run OctoClassification with PARALLEL Octo + AutoGluon workflow
+### Create and run OctoClassification with PARALLEL Tako + AutoGluon workflow
 
 study = OctoClassification(
     study_name="wf_octo_autogluon",
@@ -74,7 +74,7 @@ study = OctoClassification(
     stratification_col="target",  # Ensure balanced splits
     n_outer_splits=5,  # 5-split outer cross-validation
     workflow=[
-        # Step 0: octo
+        # Step 0: tako
         Tako(
             description="step_0_tako",
             task_id=0,
@@ -94,7 +94,7 @@ study = OctoClassification(
         AutoGluon(
             description="step_1_autogluon",
             task_id=1,
-            depends_on=None,  # No dependency (parallel with Octo)
+            depends_on=None,  # No dependency (parallel with Tako)
             time_limit=600,
             presets=["medium_quality"],  # Balance between speed and accuracy
             n_bag_splits=5,  # 5-split bagging for ensemble models
@@ -106,7 +106,7 @@ study = OctoClassification(
 )
 
 # Run the study on the synthetic data
-print("Starting Octo + AutoGluon workflow...")
+print("Starting Tako + AutoGluon workflow...")
 study.fit(data=df)
 
 print("Workflow completed successfully!")

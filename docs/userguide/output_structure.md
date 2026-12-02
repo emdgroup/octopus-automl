@@ -17,7 +17,7 @@ You can access the path after fitting via `study.output_path`.
 
 ## Directory tree
 
-A typical study with 5 outer splits and a two-task workflow (e.g., ROC → Octo)
+A typical study with 5 outer splits and a two-task workflow (e.g., ROC → Tako)
 produces the following structure:
 
 ```
@@ -104,9 +104,9 @@ Each `taskN/` directory holds the configuration and results for one
 Results are organized by result type:
 
 - **`best/`** — the best single-trial result (always present for
-  [Octo](../concepts/workflow/octo.md) tasks).
+  [Tako](../concepts/workflow/tako.md) tasks).
 - **`ensemble_selection/`** — the ensemble result when
-  `ensemble_selection=True` is set on the Octo task.
+  `ensemble_selection=True` is set on the Tako task.
 
 Each result directory contains:
 
@@ -119,7 +119,7 @@ Each result directory contains:
 | `model/model.joblib` | Serialized fitted model (a [Bag](../concepts/terminology.md#bag) of inner-split models). |
 | `model/predictor.json` | Predictor metadata (selected features). |
 
-**`optuna_results.parquet`** (Octo tasks only) sits directly under `results/`
+**`optuna_results.parquet`** (Tako tasks only) sits directly under `results/`
 and contains all Optuna trial results: trial number, objective value, model
 type, and hyperparameter values.
 

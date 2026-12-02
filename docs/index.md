@@ -54,7 +54,7 @@ Octopus is a lightweight AutoML framework specifically designed for small datase
 |---|---|
 | **Nested cross-validation** | Separates hyperparameter tuning from performance estimation, giving you honest metrics even on 100-sample datasets. [Learn more](concepts/nested_cv.md) |
 | **No information leakage** | Feature selection, imputation, and scaling happen *inside* each CV fold. Correlated observations are automatically grouped. |
-| **Multi-step workflows** | Chain feature-selection modules (ROC, MRMR, Boruta) with ML modules (Octo, AutoGluon) into pipelines that progressively refine the feature set. [Learn more](concepts/workflow/index.md) |
+| **Multi-step workflows** | Chain feature-selection modules (ROC, MRMR, Boruta) with ML modules (Tako, AutoGluon) into pipelines that progressively refine the feature set. [Learn more](concepts/workflow/index.md) |
 | **Ensembling for small data** | Combines models across inner CV splits and Optuna trials into robust ensembles, optimized for the nested CV setting. |
 | **Classification, regression & survival** | Supports binary/multiclass classification, regression, and time-to-event analysis out of the box. |
 

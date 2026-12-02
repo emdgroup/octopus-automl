@@ -1,10 +1,10 @@
-"""Example: Use of ROC and Octo modules for breast cancer classification."""
+"""Example: Use of ROC and Tako modules for breast cancer classification."""
 
 # This example demonstrates how to use Octopus with ROC (Remove Outliers and Correlations)
-# and Octo modules for binary classification on the breast cancer dataset.
+# and Tako modules for binary classification on the breast cancer dataset.
 # The workflow includes:
 # 1. ROC module for feature correlation analysis and filtering
-# 2. Octo module for model training and hyperparameter optimization
+# 2. Tako module for model training and hyperparameter optimization
 
 import os
 
@@ -27,7 +27,7 @@ print(f"  Samples: {df.shape[0]}")
 print(f"  Classes: {len(targets)} - {targets}")
 print(f"  Target distribution: {df['target'].value_counts().sort_index().to_dict()}")
 
-### Create and run OctoClassification with ROC + Octo workflow
+### Create and run OctoClassification with ROC + Tako workflow
 
 study = OctoClassification(
     study_name="wf_roc_octo",
@@ -49,7 +49,7 @@ study = OctoClassification(
             correlation_type=CorrelationType.SPEARMAN,  # Use Spearman correlation
             relevance_method=RelevanceMethod.F_STATISTICS,  # Apply F-statistics filtering
         ),
-        # Step 1: Octo - Train models on filtered features from ROC step
+        # Step 1: Tako - Train models on filtered features from ROC step
         Tako(
             description="step_1_tako",
             task_id=1,

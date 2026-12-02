@@ -136,7 +136,7 @@ Octopus creates outer and inner splits with several safeguards:
 ### Workflow execution per outer split
 
 Each outer split runs the full workflow defined by the user, typically one or
-more feature-selection tasks followed by an [Octo](workflow/octo.md) ML task.
+more feature-selection tasks followed by an [Tako](workflow/tako.md) ML task.
 Feature selection also happens inside the outer split, using only the train+dev
 portion. This prevents the feature set from leaking information about the
 outer test data.
@@ -155,14 +155,14 @@ runtime.
 |-----------|---------|-------------|
 | `n_outer_splits` | 5 | Number of outer CV splits |
 | `outer_split_seed` | 0 | Random seed for outer splits |
-| `n_inner_splits` | 5 | Number of inner CV splits (set on the Octo task) |
+| `n_inner_splits` | 5 | Number of inner CV splits (set on the Tako task) |
 | `inner_split_seeds` | `[0]` | Seeds for inner splits; more seeds = more robust |
 | `n_trials` | 200 | Number of Optuna trials per outer split |
 | `ensemble_selection` | `False` | Combine multiple trial Bags into a meta-ensemble |
 
 ```python
 from octopus.study import OctoClassification
-from octopus.modules import Octo
+from octopus.modules import Tako
 
 study = OctoClassification(
     study_name="nested_cv_example",
@@ -173,7 +173,7 @@ study = OctoClassification(
     stratification_col="diagnosis",
     n_outer_splits=5,
     workflow=[
-        Octo(
+        Tako(
             task_id=0,
             depends_on=None,
             n_inner_splits=5,
