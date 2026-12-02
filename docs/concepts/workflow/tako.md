@@ -62,7 +62,7 @@ importances, the last to train a final model on the refined feature set.
 
 | Parameter | Default | Description |
 |-----------|---------|-------------|
-| `models` | `["ExtraTreesClassifier"]` | Models to train (e.g., `ExtraTrees`, `RandomForest`, `XGB`, `CatBoost`) |
+| `models` | `None` (default models for the ML type) | Models to train, e.g. `[ModelName.ExtraTreesClassifier, ModelName.XGBClassifier]`. See the model tables in the [Classification](../../userguide/classification.md#available-models) and [Regression](../../userguide/regression.md) guides. |
 | `n_trials` | `200` | Number of Optuna hyperparameter optimization trials |
 | `n_inner_splits` | `5` | Inner cross-validation splits |
 | `inner_split_seeds` | `[0]` | Seeds for inner splits; more seeds = more robust |

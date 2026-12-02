@@ -25,7 +25,7 @@ wrapped in nested cross-validation.
 
 Your dataset should be a pandas DataFrame with:
 
-- **Feature columns** — numeric, boolean, or categorical. No text, datetime, or object columns.
+- **Feature columns** — numeric or boolean. No text, datetime, or object columns.
 - **Target column** — a continuous numeric value.
 - **Sample ID column** — a column that uniquely identifies each row.
 
@@ -33,14 +33,20 @@ Your dataset should be a pandas DataFrame with:
 
 | Column | Type | Missing values allowed | Notes |
 |--------|------|----------------------|-------|
-| Feature columns | int, float, bool, categorical | Yes (imputed automatically) | Single-value features are removed automatically. Bool is converted to int. |
+| Feature columns | int, float, bool | Yes (imputed automatically) | Single-value features are removed automatically. Bool is converted to int. |
 | Target column | int or float | No | Continuous numeric value |
-| Sample ID column | any | No | Used for group-aware splitting. Rows with the same ID are kept together. |
-| Stratification column | int or bool | No | Optional. Cannot be the same as `sample_id_col`. |
+| Sample ID column | any | No | Used for group-aware splitting. Rows with the same ID, or with identical feature values, are kept together. |
+| Stratification column | int or bool | No | Optional. Cannot be the same as `sample_id_col` or `row_id_col`. |
 
-Octopus also auto-converts null-like strings (`"None"`, `"null"`, `"nan"`, `"NA"`, `""`)
-to `NaN` in feature and target columns. The reserved column names `datasplit_group` and
-`row_id` cannot appear in your data.
+Octopus also auto-converts null-like strings (case-insensitive `"None"`, `"null"`,
+`"nan"`, `"NA"`, `"n/a"`, `""`) to `NaN`, and `"inf"`, `"infinity"`, `"∞"` to infinity,
+in feature, target, stratification and row ID columns (not in the sample ID column).
+The reserved column names `datasplit_group` and `row_id` cannot appear in your data.
+
+!!! warning "Categorical features"
+    Categorical features are not yet supported: they pass validation, but model
+    training fails. Encode them numerically (e.g. one-hot or ordinal encoding)
+    before passing the data to Octopus.
 
 ```python
 import pandas as pd
@@ -88,7 +94,7 @@ study.fit(data=df)
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `target_metric` | Metric to optimize | `"RMSE"` |
-| `sample_id_col` | Column identifying unique subjects (prevents correlated observation leakage) | `None` |
+| `sample_id_col` | Column identifying unique subjects (prevents correlated observation leakage) | required |
 | `n_outer_splits` | Number of outer cross-validation splits | `5` |
 | `single_outer_split` | Run only one split for quick testing (e.g., `0`) | `None` |
 | `n_cpus` | Number of CPUs (`0` = all, `-1` = all but one) | `0` |
@@ -123,8 +129,8 @@ gradient boosting and neural networks:
 | `ExtraTreesRegressor` | Tree ensemble | Yes | Fast, good baseline |
 | `RandomForestRegressor` | Tree ensemble | Yes | Robust general-purpose model |
 | `XGBRegressor` | Gradient boosting | Yes | Strong on tabular data |
-| `CatBoostRegressor` | Gradient boosting | Yes | Native categorical support |
-| `HistGradientBoostingRegressor` | Gradient boosting | Yes | Native categoricals, handles missing values |
+| `CatBoostRegressor` | Gradient boosting | Yes | Strong on tabular data |
+| `HistGradientBoostingRegressor` | Gradient boosting | Yes | Handles missing values natively |
 | `ElasticNetRegressor` | Linear (regularized) | Yes | Combines L1 and L2 regularization |
 | `GradientBoostingRegressor` | Gradient boosting | No | Sklearn implementation |
 | `RidgeRegressor` | Linear (L2) | No | Simple regularized linear model |
@@ -137,9 +143,9 @@ Models marked as "Default" are included automatically when you don't specify a `
 list in the `Tako` configuration.
 
 !!! note
-    Linear models (`ElasticNetRegressor`, `RidgeRegressor`, `ARDRegressor`, `SvrRegressor`,
-    `LogisticRegressionClassifier`) apply a `StandardScaler` to features automatically.
-    Tree-based models do not require scaling.
+    Models that are sensitive to feature scale (linear models, SVR, Gaussian
+    processes and the neural network) apply a `StandardScaler` to features
+    automatically. Tree-based models do not require scaling.
 
 ## Feature Importance
 

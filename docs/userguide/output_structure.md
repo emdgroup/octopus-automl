@@ -31,26 +31,26 @@ my_study-20260409_143000/
 │
 ├── outersplit0/
 │   ├── split_row_ids.json
-│   ├── task0/
+│   ├── task0/                      # ROC
 │   │   ├── config/
 │   │   │   ├── task_config.json
 │   │   │   ├── feature_cols.json
 │   │   │   └── feature_groups.json
 │   │   └── results/
 │   │       └── best/
-│   │           ├── selected_features.json
-│   │           ├── scores.parquet
-│   │           ├── predictions.parquet
-│   │           ├── feature_importances.parquet
-│   │           └── model/
-│   │               ├── model.joblib
-│   │               └── predictor.json
-│   └── task1/
+│   │           └── selected_features.json
+│   └── task1/                      # Tako
 │       ├── config/
 │       │   └── ...
 │       └── results/
 │           ├── best/
-│           │   └── ...
+│           │   ├── selected_features.json
+│           │   ├── scores.parquet
+│           │   ├── predictions.parquet
+│           │   ├── feature_importances.parquet
+│           │   └── model/
+│           │       ├── model.joblib
+│           │       └── predictor.json
 │           ├── ensemble_selection/
 │           │   └── ...
 │           └── optuna_results.parquet
@@ -64,10 +64,10 @@ my_study-20260409_143000/
 
 | File | Description |
 |------|-------------|
-| `study_config.json` | Complete study configuration (parameters, workflow definition, feature columns, target assignments). Useful for reproducibility. |
-| `study_meta.json` | Metadata: Octopus version, Python version, and creation timestamp. |
+| `study_config.json` | Complete study configuration (study parameters, workflow definition, feature columns, target column, plus the `prepared` section written during data preparation). Useful for reproducibility. |
+| `study_meta.json` | Metadata: package name, Octopus version, Python version, and creation timestamp. |
 | `data_raw.parquet` | The original input DataFrame as passed to `fit()`. |
-| `data_prepared.parquet` | Cleaned DataFrame after deduplication and internal column additions (`row_id`). |
+| `data_prepared.parquet` | Prepared DataFrame with the internal columns `row_id` and `datasplit_group` added. |
 | `health_check_report.csv` | Data quality report with one row per issue found. See [Data Health Check](health_check.md). |
 | `study.log` | Full execution log. |
 
@@ -95,9 +95,9 @@ Each `taskN/` directory holds the configuration and results for one
 
 | File | Description |
 |------|-------------|
-| `task_config.json` | Task configuration: module type, `task_id`, `depends_on`, description. |
+| `task_config.json` | Task configuration: `task_id`, `depends_on`, `description` and all module parameters. The module type itself is recorded in the `workflow` section of `study_config.json`. |
 | `feature_cols.json` | Input feature columns received by this task. |
-| `feature_groups.json` | Correlation-based feature groups (if applicable). |
+| `feature_groups.json` | Correlation-based groups of input features (`{"group0": [...], ...}`), used for group permutation importance. |
 
 ### results/
 
@@ -108,20 +108,29 @@ Results are organized by result type:
 - **`ensemble_selection/`** — the ensemble result when
   `ensemble_selection=True` is set on the Tako task.
 
-Each result directory contains:
+Each result directory contains `selected_features.json`. The parquet files are
+only written when the module produced non-empty data for them, and `model/` only
+when the module returns a fitted model. Feature-selection modules such as ROC
+and MRMR typically write only `selected_features.json`, Boruta adds scores and
+feature importances, and Tako and AutoGluon usually write all files. A file can
+still be missing; for example, AutoGluon writes no `feature_importances.parquet`
+when none of its trained models qualifies for feature importance.
 
 | File | Description |
 |------|-------------|
-| `selected_features.json` | Features selected by this task (JSON list). |
-| `scores.parquet` | Performance metrics across inner CV folds (columns include `outer_split_id`, `inner_split_id`, `task_id`, and one column per metric). |
-| `predictions.parquet` | Predictions on train and test partitions. For classification: `pred_proba_0`, `pred_proba_1`, `pred_class`. For regression: `prediction`. |
-| `feature_importances.parquet` | Feature importance scores (columns: `feature`, `importance_score`, plus metadata). |
-| `model/model.joblib` | Serialized fitted model (a [Bag](../concepts/terminology.md#bag) of inner-split models). |
-| `model/predictor.json` | Predictor metadata (selected features). |
+| `selected_features.json` | Features selected by this task (JSON list), passed on to dependent tasks. |
+| `scores.parquet` | Performance metrics in long format. Columns: `metric`, `partition` (`train`, `dev`, `test`), `aggregation` (`per_split`, `avg`, `ensemble`), `split` (inner split, empty for aggregated rows), `value`. |
+| `predictions.parquet` | Predictions per row for each inner split and the ensemble. Columns: `row_id`, `prediction`, `outer_split_id`, `inner_split_id` (inner split number or `ensemble`), `partition`, `task_id`, the target column, and for classification one probability column per class label (e.g. `0`, `1`). |
+| `feature_importances.parquet` | Feature importances in long format. Columns: `feature`, `importance`, `fi_method` (e.g. `internal`, `permutation`), `fi_dataset` (partition the importance was computed on), `training_id` (one inner-split model, or an aggregate such as `mean` or `count`). |
+| `model/model.joblib` | Serialized fitted model. For Tako this combines the models of all inner splits (see [Bag](../concepts/terminology.md#bag)). |
+| `model/predictor.json` | Predictor metadata (`selected_features`). |
+
+All three parquet files also have a `module` and a `result_type` column.
 
 **`optuna_results.parquet`** (Tako tasks only) sits directly under `results/`
-and contains all Optuna trial results: trial number, objective value, model
-type, and hyperparameter values.
+and contains all Optuna trial results in long format, one row per trial and
+hyperparameter. Columns: `outer_split_id`, `task_id`, `trial`, `value`
+(objective value), `model_type`, `hyper_param`, `param_value`.
 
 ## Loading results programmatically
 
@@ -142,17 +151,21 @@ diag.scores            # all performance scores
 ```
 
 
-### TaskPredictorTest
+### OctoTestEvaluator
 
-To load predictions and models for a specific task:
+To evaluate a specific task on the held-out outer test data:
 
 ```python
-from octopus.predict import TaskPredictorTest
+from octopus.poststudy import OctoTestEvaluator, load_study_information
 
-predictor = TaskPredictorTest(
-    study_path="studies/my_study-20260409_143000",
-    task_id=1,
-)
+study_info = load_study_information("studies/my_study-20260409_143000")
+evaluator = OctoTestEvaluator(study_info=study_info, task_id=1)
+
+evaluator.performance()   # test scores per outer split
+evaluator.predict()       # test predictions per outer split
 ```
+
+To score new data, use `OctoPredictor` instead (see
+[Predictions on New Data](../predictions/predict_new_data.md)).
 
 See the [API Reference](../reference/poststudy.md) for full details.

@@ -69,8 +69,8 @@ print(f"Results saved to: {study.output_path}")
 
 Octopus performed the following steps automatically:
 
-1. **Data health check** — validated your dataset for missing values, class
-   imbalance, duplicate rows, and potential leakage.
+1. **Data health check** — validated your dataset for missing values,
+   duplicate rows, and highly correlated features.
 2. **Outer cross-validation** — split the data into 5 outer folds. Each fold
    holds out 20 % as a test set that is never used for training or tuning.
 3. **Inner cross-validation + HPO** — within each outer fold, further split

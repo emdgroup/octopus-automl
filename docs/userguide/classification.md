@@ -22,26 +22,32 @@ datasets.
 
 Your dataset should be a pandas DataFrame with:
 
-- **Feature columns** — numeric, boolean, or categorical. No text, datetime, or object columns.
-- **Target column** — integer or boolean class labels (e.g., 0/1 for binary, 0/1/2 for multiclass).
+- **Feature columns** — numeric or boolean. No text, datetime, or object columns.
+- **Target column** — integer class labels (e.g., 0/1 for binary, 0/1/2 for multiclass).
 - **Sample ID column** — a column that uniquely identifies each row.
 
 **Requirements and constraints:**
 
 | Column | Type | Missing values allowed | Notes |
 |--------|------|----------------------|-------|
-| Feature columns | int, float, bool, categorical | Yes (imputed automatically) | Single-value features are removed automatically. Bool is converted to int. |
-| Target column | int or bool | No | Exactly 2 unique values for binary, 3+ for multiclass |
-| Sample ID column | any | No | Used for group-aware splitting. Rows with the same ID are kept together. |
-| Stratification column | int or bool | No | Optional. Cannot be the same as `sample_id_col`. |
+| Feature columns | int, float, bool | Yes (imputed automatically) | Single-value features are removed automatically. Bool is converted to int. |
+| Target column | int | No | Exactly 2 unique values for binary, 3+ for multiclass. Convert bool targets with `.astype(int)`. |
+| Sample ID column | any | No | Used for group-aware splitting. Rows with the same ID, or with identical feature values, are kept together. |
+| Stratification column | int or bool | No | Optional. Cannot be the same as `sample_id_col` or `row_id_col`. |
 
-Octopus also auto-converts null-like strings (`"None"`, `"null"`, `"nan"`, `"NA"`, `""`)
-to `NaN` in feature and target columns. The reserved column names `datasplit_group` and
-`row_id` cannot appear in your data.
+Octopus also auto-converts null-like strings (case-insensitive `"None"`, `"null"`,
+`"nan"`, `"NA"`, `"n/a"`, `""`) to `NaN`, and `"inf"`, `"infinity"`, `"∞"` to infinity,
+in feature, target, stratification and row ID columns (not in the sample ID column).
+The reserved column names `datasplit_group` and `row_id` cannot appear in your data.
 
 For binary classification, Octopus automatically sets `positive_class=1` if you
 don't specify it. If your positive class is encoded as a different value (e.g.,
 `0`), set `positive_class` explicitly.
+
+!!! warning "Categorical features"
+    Categorical features are not yet supported: they pass validation, but model
+    training fails. Encode them numerically (e.g. one-hot or ordinal encoding)
+    before passing the data to Octopus.
 
 ```python
 import pandas as pd
@@ -91,7 +97,7 @@ study.fit(data=df)
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `target_metric` | Metric to optimize | `"AUCROC"` |
-| `sample_id_col` | Column identifying unique subjects (prevents correlated observation leakage) | `None` |
+| `sample_id_col` | Column identifying unique subjects (prevents correlated observation leakage) | required |
 | `stratification_col` | Column used to keep class ratios balanced across CV splits | `None` |
 | `positive_class` | Integer label of the positive class (binary only). Auto-detected as `1` if omitted. | `None` |
 | `n_outer_splits` | Number of outer cross-validation splits | `5` |
@@ -148,8 +154,8 @@ study = OctoClassification(
 | `ExtraTreesClassifier` | Tree ensemble | Yes | Fast, good baseline |
 | `RandomForestClassifier` | Tree ensemble | Yes | Robust general-purpose model |
 | `XGBClassifier` | Gradient boosting | Yes | Strong performance on tabular data |
-| `CatBoostClassifier` | Gradient boosting | Yes | Native categorical support; binary only |
-| `HistGradientBoostingClassifier` | Gradient boosting | Yes | Native categorical support, handles missing values |
+| `CatBoostClassifier` | Gradient boosting | Yes | Binary only |
+| `HistGradientBoostingClassifier` | Gradient boosting | Yes | Handles missing values natively |
 | `LogisticRegressionClassifier` | Linear | Yes | Simple, interpretable |
 | `GradientBoostingClassifier` | Gradient boosting | No | Sklearn implementation |
 | `GaussianProcessClassifier` | Kernel | No | Best for very small datasets |
@@ -171,8 +177,8 @@ in the `Tako` configuration.
 | `PRECISION` | Precision | Maximize |
 | `RECALL` | Recall | Maximize |
 | `MCC` | Matthews Correlation Coefficient | Maximize |
-| `NEGBRIERSCORE` | Negative Brier Score (calibration) | Maximize |
-| `LOGLOSS` | Log Loss (cross-entropy) | Maximize |
+| `BRIERSCORE` | Brier Score (calibration) | Minimize |
+| `LOGLOSS` | Log Loss (cross-entropy) | Minimize |
 
 ### Multiclass Classification
 
@@ -180,10 +186,10 @@ in the `Tako` configuration.
 |--------|-------------|-----------|
 | `AUCROC_MACRO` | Macro-averaged AUCROC (one-vs-rest) | Maximize |
 | `AUCROC_WEIGHTED` | Weighted AUCROC (by class frequency) | Maximize |
-| `ACCBAL` | Balanced Accuracy | Maximize |
+| `ACCBAL` | Balanced Accuracy (also available as `ACCBAL_MC`) | Maximize |
 | `ACC` | Accuracy | Maximize |
 | `MCC` | Matthews Correlation Coefficient | Maximize |
-| `LOGLOSS` | Log Loss | Maximize |
+| `LOGLOSS` | Log Loss | Minimize |
 
 !!! tip
     For binary classification, `AUCROC` is a solid default — it evaluates the model's

@@ -15,7 +15,7 @@ The central interface for all study types is the
 
 ## What You'll Learn
 
-- **[Data Health Check](health_check.md)** — Automatic dataset validation that runs before every training. Detects missing values, class imbalance, potential leakage, and more.
+- **[Data Health Check](health_check.md)** — Automatic dataset validation that runs before every training. Detects missing values, duplicates, correlated features, and more.
 - **Task-specific guides** — How to set up, configure, and run each study type:
     - **[Classification](classification.md)** — Binary and multiclass classification with `OctoClassification`
     - **[Regression](regression.md)** — Continuous target prediction with `OctoRegression`

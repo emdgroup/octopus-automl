@@ -18,7 +18,7 @@ Octopus provides two gradient boosting models with Cox proportional hazards obje
 
 | Model | Description |
 |-------|-------------|
-| `CatBoostCoxSurvival` | CatBoost with Cox loss function. Supports native categoricals. |
+| `CatBoostCoxSurvival` | CatBoost with Cox loss function. |
 | `XGBoostCoxSurvival` | XGBoost with Cox survival objective. |
 
 Both models output **risk scores**, where higher values indicate higher risk (shorter expected survival). The exact scale of these scores (e.g., log-hazard ratio vs hazard ratio) may differ by implementation but is monotonic in risk.
@@ -27,7 +27,7 @@ Both models output **risk scores**, where higher values indicate higher risk (sh
 
 Your dataset must contain:
 
-- **Feature columns**: Numeric or categorical predictors
+- **Feature columns**: Numeric or boolean predictors
 - **Duration column**: Non-negative numeric, the time to event or censoring
 - **Event column**: Binary (0/1 or True/False), where 1 = event observed, 0 = censored
 - **Sample ID column**: Sample identifier column
@@ -36,14 +36,20 @@ Your dataset must contain:
 
 | Column | Type | Missing values allowed | Notes |
 |--------|------|----------------------|-------|
-| Feature columns | int, float, bool, categorical | Yes (imputed automatically) | Single-value features are removed automatically. Bool is converted to int. |
+| Feature columns | int, float, bool | Yes (imputed automatically) | Single-value features are removed automatically. Bool is converted to int. |
 | Duration column | int or float | No | Must be non-negative (>= 0) |
 | Event column | int or bool | No | Binary indicator. At least one event (1) must be present. |
-| Sample ID column | any | No | Used for group-aware splitting. Rows with the same ID are kept together. |
+| Sample ID column | any | No | Used for group-aware splitting. Rows with the same ID, or with identical feature values, are kept together. |
 
-Octopus also auto-converts null-like strings (`"None"`, `"null"`, `"nan"`, `"NA"`, `""`)
-to `NaN` in feature columns. The reserved column names `datasplit_group` and
-`row_id` cannot appear in your data.
+Octopus also auto-converts null-like strings (case-insensitive `"None"`, `"null"`,
+`"nan"`, `"NA"`, `"n/a"`, `""`) to `NaN`, and `"inf"`, `"infinity"`, `"∞"` to infinity,
+in feature, duration, event and row ID columns (not in the sample ID column).
+The reserved column names `datasplit_group` and `row_id` cannot appear in your data.
+
+!!! warning "Categorical features"
+    Categorical features are not yet supported: they pass validation, but model
+    training fails. Encode them numerically (e.g. one-hot or ordinal encoding)
+    before passing the data to Octopus.
 
 ```python
 import pandas as pd
@@ -71,7 +77,6 @@ study = OctoTimeToEvent(
     duration_col="duration",
     event_col="event",
     sample_id_col="patient_id",
-    metrics=["CI"],
     studies_directory="./results",
     workflow=[
         Tako(
@@ -93,7 +98,7 @@ study.fit(data=df)
 
 ### CatBoostCoxSurvival
 
-CatBoost gradient boosting with Cox proportional hazards loss. Handles categorical features natively.
+CatBoost gradient boosting with Cox proportional hazards loss.
 
 **Tunable hyperparameters:**
 
